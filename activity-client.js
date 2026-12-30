@@ -36,9 +36,9 @@ function faceTexture(names){
     c.fillStyle=g;c.fillRect(-65,-455,130,250);
     c.textAlign='center';c.textBaseline='middle';c.direction='rtl';
     c.fillStyle='#fff6df';c.shadowColor='#210c16';c.shadowBlur=5;c.shadowOffsetY=3;
-    const size=Math.min(39,Math.max(18,350/names.length*1.1));
+    const size=Math.min(43,Math.max(19,440/names.length*1.1));
     c.font='bold '+size+'px Arial';
-    if(names.length<=48) c.fillText(names[i],0,-346,Math.min(195,1900/names.length));
+    if(names.length<=48) { c.lineWidth=5; c.strokeStyle='#261329'; const label=String(names[i]).slice(0,20); c.strokeText(label,0,-346,Math.min(220,2100/names.length)); c.fillText(label,0,-346,Math.min(220,2100/names.length)); }
     c.restore();
   }
   const shine=c.createRadialGradient(-160,-270,20,0,0,510);
@@ -92,62 +92,93 @@ function build(names){
     camera.position.z=Math.max(8.3,8.3*h/w);camera.updateProjectionMatrix();
   }
   observer=new ResizeObserver(resize);observer.observe(stage);resize();
-  renderer.setAnimationLoop(()=>renderer.render(scene,camera));
+  
 }
 async function api(path,options){
   const r=await fetch(base+'/api/activity/'+path,options);
   const data=await r.json();if(!r.ok) throw new Error(data.error||'הפעולה נכשלה');return data;
 }
-async function init(){
-  const config=await api('config');prizes=config.prizes;entries=prizes;build(entries);
-  if(!embedded){
-    preview=true;status.textContent='תצוגה מקדימה בדפדפן';spin.disabled=false;return;
+
+
+let version, offset=0, currentSpin=null, owner=false, pending=false, lastTick=-1, lastResult='';
+const list=document.querySelector('#entries');
+const controls=document.querySelector('#controls');
+const count=document.querySelector('#count');
+function apply(data,sent,received){
+  offset=data.serverNow-(sent+received)/2;
+  owner=data.isOwner;
+  controls.hidden=!owner;
+  if(data.entries && data.version!==version){
+    version=data.version;entries=data.entries;build(entries);
+    const fragment=document.createDocumentFragment(); for(const name of entries){const li=document.createElement('li');li.textContent=name;fragment.appendChild(li);} list.replaceChildren(fragment);
+    count.textContent=entries.length+' משתתפים';
   }
+  mode.value=data.mode;
+  currentSpin=data.spin;
+  const now=Date.now()+offset;
+  const active=currentSpin && now<currentSpin.startAt+currentSpin.duration;
+  spin.disabled=!owner||!!active||pending;
+  mode.disabled=!!active||pending;
+  if(data.warning) status.textContent=data.warning;
+  else if(active) status.textContent='הגלגל מסתובב…';
+  else if(!currentSpin) status.textContent=owner?'מוכן לסיבוב':'ממתינים לבעל הבוט';
+}
+async function request(path,body){
+  const sent=Date.now();
+  const options={headers:{Authorization:'Bearer '+token}};
+  if(body){options.method='POST';options.headers['Content-Type']='application/json';options.body=JSON.stringify(body);}
+  const data=await api(path,options);apply(data,sent,Date.now());
+}
+async function poll(){
+  try{await request('state?guildId='+encodeURIComponent(guildId)+'&version='+encodeURIComponent(version||''));}
+  catch(e){status.textContent='החיבור ממתין לחידוש';spin.disabled=true;}
+  setTimeout(poll,1800);
+}
+function animate(){
+  if(wheel && renderer){
+    if(currentSpin && entries?.length){
+      const t=Math.max(0,Math.min(1,(Date.now()+offset-currentSpin.startAt)/currentSpin.duration));
+      const step=tau/entries.length;
+      const target=5*tau+mod(-currentSpin.index*step,tau);
+      wheel.rotation.z=target*(1-Math.pow(1-t,3.4));
+      const sector=Math.floor(wheel.rotation.z/step);
+      if(sector!==lastTick && t>0 && t<1){tick();lastTick=sector;}
+      if(t===1 && lastResult!==currentSpin.id){
+        lastResult=currentSpin.id;tick(true);
+        status.textContent='🎉 התוצאה היא '+entries[currentSpin.index];
+        spin.disabled=!owner;mode.disabled=false;
+      }
+    }
+    renderer.render(scene,camera);
+  }
+  requestAnimationFrame(animate);
+}
+spin.onclick=async()=>{
+  if(!owner||pending) return;
+  pending=true;spin.disabled=true;
+  try{await request('spin',{guildId,version});}
+  catch(e){status.textContent=e.message;}
+  finally{pending=false;}
+};
+mode.onchange=async()=>{
+  if(!owner||pending) return;
+  pending=true;spin.disabled=true;
+  try{await request('mode',{guildId,version,mode:mode.value});}
+  catch(e){status.textContent=e.message;}
+  finally{pending=false;}
+};
+async function init(){
+  spin.disabled=true;
+  const config=await api('config');
+  if(!embedded){status.textContent='פתח את הגלגל מתוך דיסקורד';return;}
   const sdk=new DiscordSDK(config.applicationId);await sdk.ready();guildId=sdk.guildId;
-  const {code}=await sdk.commands.authorize({client_id:config.applicationId,response_type:'code',
-    state:'',prompt:'none',scope:['identify']});
+  if(!guildId) throw new Error('פתח מתוך שרת דיסקורד');
+  const {code}=await sdk.commands.authorize({client_id:config.applicationId,response_type:'code',state:'',prompt:'none',scope:['identify']});
   const auth=await api('token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
   await sdk.commands.authenticate({access_token:auth.access_token});
-  token=auth.access_token;status.textContent='מוכן לסיבוב';spin.disabled=false;mode.disabled=false;
+  token=auth.access_token;
+  await request('state?guildId='+encodeURIComponent(guildId));
+  requestAnimationFrame(animate);poll();
 }
-mode.onchange=async()=>{
-  mode.disabled=true;spin.disabled=true;
-  try{
-    if(mode.value==='members'){
-      status.textContent='טוענים את חברי השרת…';
-      const data=await api('members',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
-        body:JSON.stringify({guildId})});
-      entries=data.names;snapshot=data.snapshot;
-    }else{entries=prizes;snapshot=undefined;}
-    build(entries);wheel.rotation.z=0;status.textContent='מוכן לסיבוב';
-  }catch(e){mode.value='prizes';entries=prizes;snapshot=undefined;build(entries);status.textContent=e.message;}
-  finally{mode.disabled=false;spin.disabled=false;}
-};
-spin.onclick=async()=>{
-  if(busy||!wheel) return;
-  busy=true;spin.disabled=true;mode.disabled=true;
-  try{
-    let index;
-    if(preview){const a=new Uint32Array(1);crypto.getRandomValues(a);index=a[0]%entries.length;}
-    else ({index}=await api('spin',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-      body:JSON.stringify({snapshot})}));
-    status.textContent='הגלגל מסתובב…';
-    const step=tau/entries.length, start=wheel.rotation.z;
-    const target=start+5*tau+mod(-index*step-start,tau);
-    const duration=6000, begin=performance.now();let last=-1;
-    await new Promise(resolve=>{
-      function frame(now){
-        const t=Math.min(1,(now-begin)/duration);
-        const ease=1-Math.pow(1-t,3.4);
-        wheel.rotation.z=start+(target-start)*ease;
-        const sector=Math.floor(wheel.rotation.z/step);
-        if(sector!==last){tick();last=sector;}
-        if(t<1) requestAnimationFrame(frame);else resolve();
-      }
-      requestAnimationFrame(frame);
-    });
-    tick(true);status.textContent='🎉 התוצאה היא '+entries[index]+'!';
-  }catch(e){status.textContent=e.message;}
-  finally{busy=false;spin.disabled=false;if(!preview) mode.disabled=false;}
-};
 init().catch(e=>{status.textContent='לא ניתן לפתוח את הגלגל: '+e.message;});
+
