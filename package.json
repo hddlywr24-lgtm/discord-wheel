@@ -3,9 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "scripts": { "start": "node --env-file-if-exists=.env bot.js", "preview": "node preview.js" },
+  "scripts": { "prestart": "esbuild activity-client.js --bundle --format=esm --outfile=public/activity.js", "start": "node --env-file-if-exists=.env bot.js" },
   "engines": { "node": ">=22" },
   "dependencies": {
-    "discord.js": "^14.19.0"
+    "discord.js": "^14.19.0",
+    "@discord/embedded-app-sdk": "^2.4.0",
+    "three": "^0.180.0",
+    "esbuild": "^0.25.0"
   }
 }

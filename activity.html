@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NovaZone Wheel</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 39%,#392451 0%,#19152c 40%,#090d1c 78%);color:#fff4d9;font-family:Arial,sans-serif;min-height:100vh}
+main{max-width:900px;margin:auto;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;text-align:center}
+.eyebrow{color:#e8c47d;font-size:12px;letter-spacing:3px;direction:ltr;font-weight:bold}h1{font-size:clamp(25px,5vw,48px);margin:8px 0 0;background:linear-gradient(#fff5d6,#e2af51);background-clip:text;color:transparent}
+#stage{width:min(100%,620px);height:clamp(260px,57vh,520px);position:relative;filter:drop-shadow(0 15px 28px #03020b99)}
+canvas{display:block;width:100%;height:100%}button{border:1px solid #ffe1a1;border-radius:14px;padding:13px 36px;color:#281606;background:linear-gradient(#ffe7a5,#d99b37);font-size:18px;font-weight:bold;cursor:pointer;box-shadow:0 4px 0 #895617,0 0 22px #eebf5655}button:disabled{opacity:.55;cursor:default}
+#status{min-height:26px;margin:14px 0 0;color:#f7d993;font-weight:bold}small{color:#a9a4bd;margin-top:8px}#sound{position:absolute;top:12px;left:12px;background:#24213a;color:#e8c47d;border:1px solid #685637;box-shadow:none;padding:8px 12px;font-size:13px}
+select{background:#24213a;color:#f7d993;border:1px solid #685637;border-radius:9px;padding:7px 13px;font-size:15px;margin-top:8px}
+</style></head>
+<body><button id="sound" type="button">צליל כבוי</button>
+<main><div class="eyebrow">NOVAZONE • LIVE WHEEL</div><h1>גלגל המזל</h1>
+<select id="mode" aria-label="סוג הגרלה" disabled><option value="prizes">פרסים</option><option value="members">חברי השרת</option></select>
+<div id="stage" aria-label="גלגל תלת־ממדי"></div>
+<button id="spin" disabled>סובב עכשיו</button><div id="status" role="status" aria-live="polite">מתחברים…</div>
+<small id="note">התוצאה תיחשף בסוף הסיבוב</small></main>
+<script>
+const s=document.createElement('script');s.type='module';
+s.src=new URLSearchParams(location.search).has('frame_id')?'/.proxy/activity.js':'/activity.js';
+document.body.appendChild(s);
+</script></body></html>
