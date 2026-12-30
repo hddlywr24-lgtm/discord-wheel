@@ -1,13 +1,14 @@
 {
-  "name": "novazone-chat-wheel",
-  "version": "2.0.0",
+  "name": "nova-wheel-studio",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "engines": {"node": ">=22"},
-  "scripts": {"start": "node bot.js"},
+  "scripts": {"start": "node bot.mjs", "preview": "node preview.mjs"},
   "dependencies": {
-    "@napi-rs/canvas": "^0.1.80",
     "discord.js": "^14.19.0",
+    "@napi-rs/canvas": "^0.1.80",
+    "@resvg/resvg-js": "^2.6.2",
     "dejavu-fonts-ttf": "2.37.3",
     "ffmpeg-static": "^5.2.0"
   }
