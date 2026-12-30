@@ -75,6 +75,16 @@ export function stillWheel(names){
   const canvas=createCanvas(SIZE,SIZE);draw(canvas.getContext('2d'),makeFace(names),0);
   return canvas.toBuffer('image/png');
 }
+function winnerBanner(c,name){
+  c.save();c.fillStyle='#101426';c.beginPath();c.roundRect(24,596,592,40,10);c.fill();
+  c.strokeStyle='#e7b95f';c.lineWidth=2;c.stroke();
+  let label='התוצאה: '+name;c.font='bold 24px WheelSans';
+  const chars=Array.from(label);
+  while(chars.length&&c.measureText(chars.join('')).width>550) chars.pop();
+  if(chars.length<Array.from(label).length) chars.push('…');
+  c.direction='rtl';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#ffe6a0';
+  c.fillText(chars.join(''),SIZE/2,616,560);c.restore();
+}
 export async function spinVideo(names,index){
   if(!ffmpeg) throw new Error('Video encoder unavailable');
   const dir=await mkdtemp(join(tmpdir(),'novazone-wheel-')), output=join(dir,'wheel.mp4');
@@ -95,6 +105,7 @@ export async function spinVideo(names,index){
       for(let n=0;n<total;n++){
         const t=Math.min(1,n/(spinFrames-1)), ease=1-Math.pow(1-t,3.4);
         draw(c,face,target*ease);
+        if(n>=spinFrames+4) winnerBanner(c,names[index]);
         yield Buffer.from(c.getImageData(0,0,SIZE,SIZE).data);
         await new Promise(resolve=>setImmediate(resolve));
       }
