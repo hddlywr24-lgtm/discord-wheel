@@ -24,7 +24,7 @@ async function members(guildId){
   while(true){
     const page=await client.rest.get(Routes.guildMembers(guildId),{
       query:new URLSearchParams({limit:'1000',after})});
-    for(const m of page) if(m.user) names.push(m.nick||m.user.global_name||m.user.username);
+    for(const m of page) if(m.user&&!m.user.bot) names.push(m.nick||m.user.global_name||m.user.username);
     if(page.length<1000) break;
     const next=page.at(-1)?.user?.id;if(!next||next===after) break;after=next;
   }
