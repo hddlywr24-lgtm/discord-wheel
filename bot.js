@@ -77,14 +77,16 @@ client.on(Events.InteractionCreate,async i=>{
       const p=panel(names,mode);if(click) p.attachments=[];
       await i.editReply(p);return;
     }
-
+    await i.editReply({content:'🎡 מכינים את הסיבוב…',embeds:[],attachments:[],components:[]});
     const index=randomInt(names.length), video=await spinVideo(names,index);
     if(video.length>8*1024*1024) throw new Error('הסרטון גדול מדי לשליחה.');
     const files=[new AttachmentBuilder(video,{name:'wheel-spin.mp4'})];
     if(names.length>48) files.push(new AttachmentBuilder(Buffer.from(names.join('\n'),'utf8'),{name:'participants.txt'}));
-    await i.editReply({content:'🎡 סרטון הסיבוב',embeds:[],attachments:[],
+    await i.editReply({content:'🎡 הגלגל מסתובב…',embeds:[],attachments:[],
       files,components:controls(mode),allowedMentions:{parse:[]}});
-
+    await new Promise(r=>setTimeout(r,7000));
+    await i.editReply({content:'🏆 התוצאה: **'+escapeMarkdown(names[index].slice(0,80))+'**',
+      allowedMentions:{parse:[]}});
   }catch(e){
     console.error('Wheel failed:',e.message);
     const message='לא ניתן להכין את הגלגל. למצב חברים יש להפעיל Server Members Intent. נסה שוב או בחר פרסים.';
@@ -95,4 +97,3 @@ client.on(Events.InteractionCreate,async i=>{
 createServer((req,res)=>{res.writeHead(200,{'Content-Type':'text/plain'});res.end('NovaZone Wheel is running');})
   .listen(Number(process.env.PORT||3000),'0.0.0.0');
 client.login(process.env.DISCORD_TOKEN);
-

@@ -22,19 +22,6 @@ function metal(c,x,y,r){
     [.58,'#aa651c'],[.74,'#f8ce66'],[.9,'#87501a'],[1,'#e9b651']]) g.addColorStop(p,col);
   return g;
 }
-function fittedLabel(c,value,maxWidth,startSize){
-  let text=String(value).replace(/[\r\n]/g,' ').trim()||'?';
-  let size=startSize;
-  const font=()=>size+'px WheelSans';
-  c.font=font();
-  while(size>14&&c.measureText(text).width>maxWidth){size--;c.font=font();}
-  if(c.measureText(text).width>maxWidth){
-    const chars=Array.from(text);
-    while(chars.length&&c.measureText(chars.join('')+'…').width>maxWidth) chars.pop();
-    text=chars.join('')+'…';
-  }
-  return text;
-}
 function makeFace(names){
   const canvas=createCanvas(SIZE,SIZE),c=canvas.getContext('2d');
   const step=TAU/names.length;
@@ -47,27 +34,15 @@ function makeFace(names){
     c.fillStyle=g;c.fill();
     c.strokeStyle='#f3ce78';c.lineWidth=Math.min(2,step*R/4);c.stroke();
     if(names.length<=48){
-      // Radial text uses the length of each slice instead of squeezing the name
-      // into its narrow outer edge. Flip the left side for comfortable reading.
-      c.save();c.translate(CX+Math.cos(a)*R*.66,CY+Math.sin(a)*R*.66);
-      c.rotate(a+(Math.cos(a)<0?Math.PI:0));
-      const font=Math.min(28,Math.max(12,Math.floor(step*R*.66*.70)));
-      const label=fittedLabel(c,names[i],R*.54,font);
-      c.direction=/[א-ת]/.test(label)?'rtl':'ltr';
-      c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
-      c.strokeStyle='#27152c';c.lineWidth=Math.max(2,font*.15);
-      c.strokeText(label,0,0);c.fillStyle='#fff9e7';c.fillText(label,0,0);c.restore();
+      c.save();c.translate(CX,CY);c.rotate(a+Math.PI/2);
+      const width=Math.min(148,step*R*.73), font=Math.min(22,Math.max(9,step*R*.19));
+      c.font=font+'px WheelSans';
+      c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff6dc';
+      c.shadowColor='#21101d';c.shadowBlur=3;c.shadowOffsetY=2;
+      c.fillText(names[i].slice(0,24),0,-R*.70,Math.max(10,width));c.restore();
     }
   }
   return canvas;
-}
-function winnerBanner(c,name){
-  c.save();
-  c.fillStyle='#101426';c.beginPath();c.roundRect(26,596,588,40,12);c.fill();
-  c.strokeStyle='#e7b95f';c.lineWidth=2;c.stroke();
-  c.textAlign='center';c.textBaseline='middle';c.direction='rtl';c.fillStyle='#ffe6a0';
-  const label=fittedLabel(c,'התוצאה: '+name,550,25);
-  c.fillText(label,320,617);c.restore();
 }
 function draw(c,face,rotation){
   const bg=c.createRadialGradient(CX,245,20,CX,315,420);
@@ -120,7 +95,6 @@ export async function spinVideo(names,index){
       for(let n=0;n<total;n++){
         const t=Math.min(1,n/(spinFrames-1)), ease=1-Math.pow(1-t,3.4);
         draw(c,face,target*ease);
-        if(n>=spinFrames+4) winnerBanner(c,names[index]);
         yield Buffer.from(c.getImageData(0,0,SIZE,SIZE).data);
         await new Promise(resolve=>setImmediate(resolve));
       }
