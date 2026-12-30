@@ -13,12 +13,12 @@ let renderQueue=Promise.resolve();
 const prizes=['VIP','הגרלה','1500 נקודות','תפקיד מיוחד','יהלומים','נסה שוב','נסה שוב','פרס הפתעה'];
 const privateReply=(i,content)=>i.reply({content,flags:MessageFlags.Ephemeral});
 const button=(id,label,style)=>new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(style);
-const controls=mode=>[new ActionRowBuilder().addComponents(
-  button('chatwheel:'+mode+':spin','🎡 סובב עכשיו',ButtonStyle.Primary),
-  button('chatwheel:'+mode+':refresh','🔄 עדכן',ButtonStyle.Secondary)),
+const controls=(mode,loading=false)=>[new ActionRowBuilder().addComponents(
+  button('chatwheel:'+mode+':spin',loading?'⏳ הסיבוב בדרך…':'🎡 סובב עכשיו',ButtonStyle.Primary).setDisabled(loading),
+  button('chatwheel:'+mode+':refresh','🔄 עדכן',ButtonStyle.Secondary).setDisabled(loading)),
   new ActionRowBuilder().addComponents(
-    button('chatwheel:members:mode','👥 חברי השרת',ButtonStyle.Secondary),
-    button('chatwheel:prizes:mode','🎁 פרסים',ButtonStyle.Secondary))];
+    button('chatwheel:members:mode','👥 חברי השרת',ButtonStyle.Secondary).setDisabled(loading),
+    button('chatwheel:prizes:mode','🎁 פרסים',ButtonStyle.Secondary).setDisabled(loading))];
 async function members(guildId){
   const names=[];let after='0';
   while(true){
@@ -91,6 +91,7 @@ client.on(Events.InteractionCreate,async i=>{
       const message=await i.editReply(p);
       remember(message.id,warm(names,mode));return;
     }
+    await i.editReply({components:controls(mode,true)});
     let state=panels.get(key);
     if(!state||state.mode!==mode){
       state=warm(await entries(mode,i.guildId),mode);remember(key,state);
