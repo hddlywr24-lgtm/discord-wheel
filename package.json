@@ -1,9 +1,9 @@
 {
-  "name": "star-rush",
-  "version": "1.0.0",
-  "private": true,
-  "type": "module",
-  "engines": {"node": ">=22"},
-  "scripts": {"start": "node bot.mjs"},
-  "dependencies": {"discord.js": "^14.19.0"}
+  "name":"star-chase-discord",
+  "version":"1.0.0",
+  "private":true,
+  "type":"module",
+  "engines":{"node":">=22"},
+  "scripts":{"prestart":"esbuild activity-client.js --bundle --format=esm --outfile=public/client.js","start":"node bot.mjs"},
+  "dependencies":{"discord.js":"^14.19.0","@discord/embedded-app-sdk":"^2.4.0","esbuild":"^0.25.0"}
 }

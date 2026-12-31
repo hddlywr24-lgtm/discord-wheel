@@ -1,10 +1,17 @@
-# תיבות הפתעה לדיסקורד
+# Star Chase בתוך Discord
 
-מנהל מפרסם סבב עם שלוש תיבות. כל חבר בוחר תיבה אחת בכל סבב ומקבל סרטון פתיחה אישי ופרס דמיוני. הסרטונים כלולים בקבצים ומוכנים מראש. הפרסים אינם מעניקים רולים או כסף.
+## קבצים
+העלו לשורש המאגר את bot.mjs, game.mjs, economy.mjs, activity-client.js, activity.html ו-package.json. אפשר להעלות גם את README.md ו-.gitignore.
 
-## הפעלה
-1. העלו את קובצי התיקייה ואת תיקיית assets לשורש מאגר GitHub. שמרו את מבנה התיקיות.
-2. ב-Render השתמשו ב-npm install וב-npm start ובמשתנה הסביבה הקיים של הבוט.
-3. אחרי Live הפעילו /mystery-box בדיסקורד.
+## Render
+Build Command: npm install
+Start Command: npm start
 
-אחרי הפעלה מחדש של הבוט פרסמו סבב חדש. Discord עשוי לדרוש לחיצה על Play כדי להפעיל סרטון.
+השאירו DISCORD_TOKEN ו-DISCORD_CLIENT_SECRET במשתני הסביבה. הגדרת WHEEL_OWNER_ID למזהה המשתמש שלכם מבטיחה שרק אתם תוכלו להתחיל ולעצור. אל תעלו סודות ל-GitHub.
+
+## Discord Developer Portal
+הפעילו Activities ומפו את / לדומיין של שירות Render תחת URL Mappings. לדוגמה discord-wheel.onrender.com.
+אחרי הפריסה הפעילו /star-chase בשרת. בעל הבוט לוחץ התחל משחק. כל מי שפותח את הפעילות באותו שרת משתתף באותו משחק. כל תפיסה מעניקה 5 נקודות, ואחרי שתי שניות מתחיל סבב חדש.
+החנות והפרופיל זמינים בפקודות /stars-shop, /stars-profile ו-/stars-equip.
+
+המשחק תלוי בחיבור ל-Render ובתמיכת Discord Activities. הנתונים המקומיים ב-Render Free עלולים להימחק בפריסה מחדש. לשמירה קבועה יש להשתמש באחסון מתמשך ולהגדיר STAR_DATA_PATH לנתיב שלו.

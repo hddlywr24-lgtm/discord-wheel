@@ -1,21 +1,10 @@
-<!doctype html>
-<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NovaZone Live Wheel</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 45% 30%,#392451,#19152c 42%,#090d1c 80%);color:#fff4d9;font-family:Arial,sans-serif;min-height:100vh}
-main{max-width:1120px;margin:auto;padding:24px;display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:20px;align-items:center;min-height:100vh}
-section{text-align:center;min-width:0}.eyebrow{color:#e8c47d;font-size:12px;letter-spacing:3px;direction:ltr;font-weight:bold}h1{font-size:clamp(28px,5vw,48px);margin:8px 0;color:#f6d38c}
-#stage{width:100%;height:clamp(280px,57vh,560px);filter:drop-shadow(0 14px 25px #03020b99)}canvas{display:block;width:100%;height:100%}
-button,select{font:inherit;border-radius:12px;cursor:pointer}button{border:1px solid #ffe1a1;padding:12px 28px;color:#281606;background:linear-gradient(#ffe7a5,#d99b37);font-weight:bold;box-shadow:0 4px 0 #895617}button:disabled{opacity:.55;cursor:default}
-select{background:#24213a;color:#f7d993;border:1px solid #685637;padding:8px 14px}#status{min-height:28px;margin:14px 0;color:#f7d993;font-weight:bold}
-aside{background:#17182ccc;border:1px solid #514363;border-radius:18px;padding:16px;align-self:center}h2{font-size:19px;margin:0 0 8px;color:#f6d38c}#entries{max-height:45vh;overflow:auto;padding:0 22px 0 0;margin:12px 0}li{padding:5px 0;overflow-wrap:anywhere}small{color:#b7aec8}#sound{background:#24213a;color:#e8c47d;border:1px solid #685637;box-shadow:none;padding:7px 12px;font-size:13px;margin-top:10px}
-[hidden]{display:none!important}@media(max-width:720px){main{grid-template-columns:1fr;padding:14px;gap:10px}#entries{max-height:180px}}
-</style></head><body>
-<main><section><div class="eyebrow">NOVAZONE • LIVE WHEEL</div><h1>גלגל המזל</h1>
-<div id="controls" hidden><select id="mode" aria-label="סוג הגרלה" disabled><option value="prizes">פרסים</option><option value="members">חברי השרת</option></select></div>
-<div id="stage" aria-label="גלגל תלת־ממדי"></div>
-<button id="spin" disabled>סובב עכשיו</button><div id="status" role="status" aria-live="polite">מתחברים…</div>
-<small>התוצאה נחשפת בסוף הסיבוב</small><br><button id="sound">צליל כבוי</button></section>
-<aside><h2>משתתפים בגלגל</h2><small id="count">טוענים…</small><ol id="entries"></ol></aside></main>
-<script>const s=document.createElement('script');s.type='module';s.src=new URLSearchParams(location.search).has('frame_id')?'/.proxy/activity.js':'/activity.js';document.body.appendChild(s);</script>
-</body></html>
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>תפוס את הכוכב</title><style>
+*{box-sizing:border-box}body{background:#000;color:#f5f5f5;margin:0;font:16px system-ui,Arial,sans-serif;min-height:100vh;display:grid;place-items:center;padding:16px}
+main{width:min(900px,100%)}header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:clamp(24px,5vw,42px);margin:0}small{color:#a0a0a0}canvas{display:block;width:100%;aspect-ratio:5/3;background:#000;border:1px solid #303030;border-radius:16px;cursor:crosshair;touch-action:none;margin:16px 0}
+button{background:#ffcf59;color:#201600;border:0;border-radius:10px;padding:10px 20px;font:inherit;font-weight:700;cursor:pointer}button:disabled{opacity:.5;cursor:default}#status{color:#ddd}#rank{line-height:1.8;color:#eee} [hidden]{display:none!important}
+</style></head><body><main><header><div><small> NOVAZONE • STAR CHASE </small><h1>⭐ תפוס את הכוכב</h1></div><small id="round">ממתין למשחק</small></header>
+<canvas id="arena" width="800" height="480" tabindex="0" aria-label="זירת המשחק"></canvas>
+<footer><span id="status" role="status">מתחברים לדיסקורד…</span><button id="start" hidden>התחל משחק</button><button id="stop" hidden>עצור</button></footer>
+<div id="rank"></div><small>קרבו את העכבר ולחצו על הכוכב. כל תפיסה שווה 5 נקודות.</small>
+</main><script type="module" src="/.proxy/client.js"></script></body></html>
