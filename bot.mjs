@@ -1,40 +1,32 @@
-import {Client,GatewayIntentBits,Events,REST,Routes,SlashCommandBuilder,PermissionFlagsBits,
-  ActionRowBuilder,ButtonBuilder,ButtonStyle,AttachmentBuilder,MessageFlags,escapeMarkdown} from 'discord.js';
-import {createServer} from 'node:http';
+import {Client,GatewayIntentBits,Events,Routes,REST,SlashCommandBuilder,PermissionFlagsBits,
+  ActionRowBuilder,ButtonBuilder,ButtonStyle,AttachmentBuilder,EmbedBuilder,MessageFlags} from 'discord.js';
 import {randomInt} from 'node:crypto';
-import {poster} from './wheel.mjs';
-import {makeVideo} from './video.mjs';
+import {readFileSync} from 'node:fs';
+import {createServer} from 'node:http';
 
 if(!process.env.DISCORD_TOKEN)throw new Error('Missing DISCORD_TOKEN');
 const client=new Client({intents:[GatewayIntentBits.Guilds]});
-const boards=new Map();let queue=Promise.resolve();
+const clips=Array.from({length:4},(_,i)=>readFileSync(new URL('./assets/box-'+i+'.mp4',import.meta.url)));
+const board=readFileSync(new URL('./assets/board.png',import.meta.url));
+const rewards=[
+  ['🧦 גרב זוהרת','🥔 תפוח אדמה מלכותי','🐸 חבר צפרדע קטן','🍪 עוגיית מזל'],
+  ['🛹 סקייטבורד חלל','🎧 אוזניות ניאון','🦊 שועל רובוטי','🪁 עפיפון ירח'],
+  ['🐉 דרקון פיקסלים','💎 גביש קוסמי','🪐 כוכב פרטי','🦄 חד־קרן סגול'],
+  ['👑 כתר הכוכבים','🚀 חללית זהב','🌟 כוכב אגדי','🏆 גביע הגלקסיה']
+];
+const rounds=new Map();
 const privateReply=(i,content)=>i.reply({content,flags:MessageFlags.Ephemeral});
-const controls=(id,waiting=false)=>[new ActionRowBuilder().addComponents(
-  new ButtonBuilder().setCustomId('lucknew:spin:'+id).setStyle(ButtonStyle.Primary)
-    .setLabel(waiting?'⏳ מסתובב…':'🎡 סובב').setDisabled(waiting))];
-const list=names=>new AttachmentBuilder(Buffer.from(names.map((n,i)=>(i+1)+'. '+n).join('\n'),'utf8'),{name:'participants.txt'});
-async function members(guild){
-  const names=[];let after='0';
-  while(true){
-    const page=await client.rest.get(Routes.guildMembers(guild),{query:new URLSearchParams({limit:'1000',after})});
-    for(const m of page)if(m.user&&!m.user.bot)names.push(m.nick||m.user.global_name||m.user.username);
-    if(page.length<1000)break;
-    const next=page.at(-1)?.user?.id;if(!next||next===after)break;after=next;
-  }
-  if(names.length<2||names.length>2000)throw new Error('נדרשים 2–2000 חברים שאינם בוטים.');
-  return names;
+function prize(){
+  const roll=randomInt(100),tier=roll<55?0:roll<83?1:roll<97?2:3;
+  return {tier,name:rewards[tier][randomInt(rewards[tier].length)]};
 }
-function prepare(names){
-  const index=randomInt(names.length);
-  const job=queue.then(()=>makeVideo(names.length,index));
-  queue=job.then(()=>{},e=>console.error('Video:',e.message));
-  return {names,index,job,busy:false};
+function buttons(){
+  return [new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId('boxgame:0').setLabel('📦 תיבה 1').setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId('boxgame:1').setLabel('🎁 תיבה 2').setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('boxgame:2').setLabel('✨ תיבה 3').setStyle(ButtonStyle.Success))];
 }
-function save(id,state){
-  boards.delete(id);boards.set(id,state);
-  while(boards.size>20)boards.delete(boards.keys().next().value);
-}
-const command=new SlashCommandBuilder().setName('luck-wheel').setDescription('פרסום גלגל מזל חדש')
+const command=new SlashCommandBuilder().setName('mystery-box').setDescription('פתיחת סבב תיבות הפתעה')
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).toJSON();
 async function register(guild){
   await new REST({version:'10'}).setToken(process.env.DISCORD_TOKEN)
@@ -42,53 +34,43 @@ async function register(guild){
 }
 client.once(Events.ClientReady,async c=>{
   for(const g of c.guilds.cache.values())try{await register(g.id);}catch(e){console.error('Command:',e.message);}
-  console.log('Luck Wheel ready');
+  console.log('Mystery Box ready');
 });
 client.on(Events.GuildCreate,g=>register(g.id).catch(e=>console.error('Command:',e.message)));
 client.on(Events.InteractionCreate,async i=>{
   if(!i.inGuild())return;
-  const cmd=i.isChatInputCommand()&&i.commandName==='luck-wheel';
-  const click=i.isButton()&&i.customId.startsWith('lucknew:spin:');
-  if(!cmd&&!click)return;
   try{
-    if(cmd){
-      if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)){await privateReply(i,'רק מנהלי שרת יכולים לפרסם גלגל.');return;}
-      await i.deferReply();
-      const names=await members(i.guildId);
-      const msg=await i.editReply({content:'🎡 גלגל מזל · '+names.length+' משתתפים\nהמספרים תואמים לרשימה המצורפת.',
-        files:[new AttachmentBuilder(poster(names.length),{name:'wheel.png'}),list(names)],
-        components:controls(i.user.id),allowedMentions:{parse:[]}});
-      save(msg.id,prepare(names));return;
+    if(i.isChatInputCommand()&&i.commandName==='mystery-box'){
+      if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)){
+        await privateReply(i,'רק מנהלי שרת יכולים לפתוח סבב.');return;
+      }
+      const boxes=Array.from({length:3},prize);
+      const embed=new EmbedBuilder().setColor(0x8b5cf6).setTitle('🎁 תיבות הפתעה')
+        .setDescription('בחר תיבה אחת וגלו מה מסתתר בה! לכל משתתף בחירה אחת בסבב.')
+        .setImage('attachment://board.png');
+      const msg=await i.reply({embeds:[embed],files:[new AttachmentBuilder(board,{name:'board.png'})],
+        components:buttons(),fetchReply:true});
+      rounds.set(msg.id,{boxes,players:new Set()});
+      while(rounds.size>50)rounds.delete(rounds.keys().next().value);
+      return;
     }
-    const owner=i.customId.split(':')[2];
-    if(i.user.id!==owner){await privateReply(i,'רק מי שפרסם את הגלגל יכול לסובב.');return;}
-    const state=boards.get(i.message.id);
-    if(!state){await privateReply(i,'הלוח פג תוקף. פרסם לוח חדש עם /luck-wheel.');return;}
-    if(state.busy){await privateReply(i,'הסיבוב כבר בדרך.');return;}
-    state.busy=true;
-    await i.deferUpdate();
+    if(!i.isButton()||!i.customId.startsWith('boxgame:'))return;
+    const round=rounds.get(i.message.id),index=Number(i.customId.split(':')[1]);
+    if(!round||!round.boxes[index]){await privateReply(i,'הסבב הסתיים. פתחו סבב חדש עם /mystery-box.');return;}
+    if(round.players.has(i.user.id)){await privateReply(i,'כבר פתחת תיבה בסבב הזה.');return;}
+    round.players.add(i.user.id);
+    const win=round.boxes[index];
+    const tier=['רגיל','נדיר','אפי','אגדי'][win.tier];
     try{
-      await i.editReply({components:controls(owner,true)});
-      let video;
-      try{video=await state.job;}catch{}
-      const name=state.names[state.index];
-      const files=[video?new AttachmentBuilder(video,{name:'spin.mp4'}):
-        new AttachmentBuilder(poster(state.names.length,state.index),{name:'result.png'}),list(state.names)];
-      await i.editReply({content:'🏆 התוצאה בסיבוב · ||'+escapeMarkdown(name.slice(0,80)).replace(/\|/g,'')+'||',
-        attachments:[],files,components:controls(owner),allowedMentions:{parse:[]}});
-      save(i.message.id,prepare(state.names));
-    }catch(e){
-      state.busy=false;
-      await i.editReply({components:controls(owner)}).catch(()=>{});
-      console.error('Spin:',e.message);
-    }
+      await i.reply({content:'🎉 תיבה '+(index+1)+' · דרגה '+tier+'\nהפרס שלך · ||'+win.name+'||',
+        files:[new AttachmentBuilder(clips[win.tier],{name:'box-opening.mp4'})],
+        flags:MessageFlags.Ephemeral,allowedMentions:{parse:[]}});
+    }catch(e){round.players.delete(i.user.id);throw e;}
   }catch(e){
-    console.error('Wheel:',e.message);
-    const text='לא ניתן להכין את הגלגל. בדוק את רשימת חברי השרת ונסה שוב.';
-    if(i.deferred||i.replied)await i.editReply({content:text,components:[]}).catch(()=>{});
-    else await privateReply(i,text).catch(()=>{});
+    console.error('Game:',e.message);
+    if(!i.replied&&!i.deferred)await privateReply(i,'לא ניתן לפתוח את התיבה כרגע. נסו שוב.').catch(()=>{});
   }
 });
-createServer((req,res)=>{res.writeHead(200);res.end('Luck Wheel is running');})
+createServer((req,res)=>{res.writeHead(200);res.end('Mystery Box is running');})
   .listen(Number(process.env.PORT||3000),'0.0.0.0');
 client.login(process.env.DISCORD_TOKEN);

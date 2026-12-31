@@ -1,10 +1,9 @@
 {
-  "name": "luck-wheel-new",
+  "name": "mystery-box-game",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "engines": {"node": ">=22"},
-  "scripts": {"start": "node bot.mjs", "preview": "node preview.mjs"},
-  "dependencies": {"discord.js": "^14.19.0"},
-  "optionalDependencies": {"ffmpeg-static": "^5.2.0"}
+  "scripts": {"start": "node bot.mjs"},
+  "dependencies": {"discord.js": "^14.19.0"}
 }
