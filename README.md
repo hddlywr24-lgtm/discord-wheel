@@ -1,17 +1,8 @@
-# Star Chase בתוך Discord
+# תפוס את הכוכב בצ׳אט
+הבוט מזיז את הכוכב בין חמישה כפתורים כל 3.5 שניות. לחיצה מוצלחת מעניקה 5 נקודות ומתחיל סבב חדש. אין צורך בפעילות או בדפדפן. דיסקורד אינו שולח לבוט תנועות עכבר.
 
-## קבצים
-העלו לשורש המאגר את bot.mjs, game.mjs, economy.mjs, activity-client.js, activity.html ו-package.json. אפשר להעלות גם את README.md ו-.gitignore.
+העלו bot.mjs ו-package.json לשורש המאגר. Render: npm install לבנייה ו-npm start להפעלה. שמרו את DISCORD_TOKEN במשתני הסביבה. אפשר להגדיר WHEEL_OWNER_ID למזהה שלכם כדי שרק אתם תוכלו להתחיל ולעצור.
 
-## Render
-Build Command: npm install
-Start Command: npm start
+הפעילו /star-rush בערוץ. לעצירה השתמשו ב-/star-stop. החנות והפרופיל זמינים בפקודות /stars-shop ו-/stars-profile.
 
-השאירו DISCORD_TOKEN ו-DISCORD_CLIENT_SECRET במשתני הסביבה. הגדרת WHEEL_OWNER_ID למזהה המשתמש שלכם מבטיחה שרק אתם תוכלו להתחיל ולעצור. אל תעלו סודות ל-GitHub.
-
-## Discord Developer Portal
-הפעילו Activities ומפו את / לדומיין של שירות Render תחת URL Mappings. לדוגמה discord-wheel.onrender.com.
-אחרי הפריסה הפעילו /star-chase בשרת. בעל הבוט לוחץ התחל משחק. כל מי שפותח את הפעילות באותו שרת משתתף באותו משחק. כל תפיסה מעניקה 5 נקודות, ואחרי שתי שניות מתחיל סבב חדש.
-החנות והפרופיל זמינים בפקודות /stars-shop, /stars-profile ו-/stars-equip.
-
-המשחק תלוי בחיבור ל-Render ובתמיכת Discord Activities. הנתונים המקומיים ב-Render Free עלולים להימחק בפריסה מחדש. לשמירה קבועה יש להשתמש באחסון מתמשך ולהגדיר STAR_DATA_PATH לנתיב שלו.
+נקודות נשמרות בקובץ star-data.json. אחסון מקומי ב-Render עלול להתאפס בפריסה מחדש.
